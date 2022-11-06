@@ -15,6 +15,8 @@ Because of these issues, React created the concept of context. You can simply im
 
 # Basic Example
 
+This example shows basic usage where you subscribe the only the data you need using `usePropsSelector`. In the real-world, you should probably make a separate file for calling `createPropsSelector` (to avoid import cycles), and you should name the generated variables descriptively in case you use the library for multiple components.
+
 ```js
 import React from 'react';
 import { createPropsSelector } from 'react-props-context';
