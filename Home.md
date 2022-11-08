@@ -115,13 +115,13 @@ const {
   usePropsSelector,
   useInitialState: useSelectors,
 } = createPropsSelector<Props>()({
-  updater: (f) => store.subscribe(f),
+  updater: store.subscribe,
   createInitialState: (_componentId) => {
     const count = (props: Props) => props.count;
 
     const [squared, loading] = createAsyncSelectorResults(
       {
-        id: "wowow",
+        id: "async-selector",
         async: async (n) => {
           await new Promise((res) => setTimeout(res, 1000));
           return n * n;
