@@ -89,4 +89,65 @@ export const IncrementorComponent = (props: Props) => {
 };
 ```
 
+# Example With Async Selectors
 
+If the component uses async-selector-kit, you will need to force update components when new data flows in. 
+
+```js
+import React from 'react';
+import { createPropsSelector } from 'react-props-context';
+import store from './redux-store';
+import { createAsyncSelectorResults } from "async-selector-kit";
+
+type Props = {
+  count: number;
+  onCountChange: (newCount: number) => void;
+};
+
+function createSelectors() {
+  const getCount = (props: Props) => props.count;
+  const getSquared = createSelector([getCount], (n) => n ** 2);
+  return { getCount, getSquared };
+}
+
+const {
+  PropsInjector,
+  usePropsSelector,
+  useInitialState: useSelectors,
+} = createPropsSelector<Props>()({
+  updater: (f) => store.subscribe(f),
+  createInitialState: (_componentId) => {
+    const count = (props: Props) => props.count;
+
+    const [squared, loading] = createAsyncSelectorResults(
+      {
+        id: "wowow",
+        async: async (n) => {
+          await new Promise((res) => setTimeout(res, 1000));
+          return n * n;
+        },
+        defaultValue: 0,
+      },
+      [count]
+    );
+
+    return { squared, loading };
+  },
+});
+
+const MyButton = React.memo(() => {
+  const selectors = useSelectors();
+  const count = usePropsSelector(selectors.getCount);
+  const squared = usePropsSelector(selectors.getSquared);
+  const onCountChange = usePropsSelector((props) => props.onCountChange);
+  return <button onClick={() => onCountChange(count + 1)}>{squared}</button>;
+});
+
+export const IncrementorComponent = (props: Props) => {
+  return (
+    <PropsInjector props={props}>
+      <MyButton />
+    </PropsInjector>
+  );
+};
+```
