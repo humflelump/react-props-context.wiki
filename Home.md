@@ -26,7 +26,7 @@ type Props = {
   onCountChange: (newCount: number) => void;
 };
 
-const { PropsInjector, usePropsSelector } = createPropsSelector<Props>();
+const { PropsInjector, usePropsSelector } = createPropsSelector<Props>()();
 
 const MyButton = React.memo(() => {
   const count = usePropsSelector((props) => props.count);
@@ -42,4 +42,51 @@ export const IncrementorComponent = (props: Props) => {
   );
 };
 ```
+
+# Example With Derived State
+A common requirement is to create new state out of props. The vanilla react way to do this is with `React.useMemo()`. However this has several problems:
+- It can be have verbose syntax, especially if you need to share the hook across multiple components
+- If there are multiple components, it will have to calculate multiple time unnecessarily
+- Every-time a component mounts and re-mounts, the function will be re-calculated unnecessarily
+
+A more generally optimal approach is to use [reselect](https://www.npmjs.com/package/reselect). To use it, you initialize the selectors in the `createInitialState` function. You also can use selectors without wrapping the creation in a function, but be aware of cache-misses if multiple components are mounted at the same time (since the default cache size is 1).
+
+```js
+import React from 'react';
+import { createPropsSelector } from 'react-props-context';
+
+type Props = {
+  count: number;
+  onCountChange: (newCount: number) => void;
+};
+
+function createSelectors() {
+  const getCount = (props: Props) => props.count;
+  const getSquared = createSelector([getCount], (n) => n ** 2);
+  return { getCount, getSquared };
+}
+
+const { 
+  PropsInjector,
+  usePropsSelector,
+  useInitialState: useSelectors,
+} = createPropsSelector<Props>()({ createInitialState: createSelectors });
+
+const MyButton = React.memo(() => {
+  const selectors = useSelectors();
+  const count = usePropsSelector(selectors.getCount);
+  const squared = usePropsSelector(selectors.getSquared);
+  const onCountChange = usePropsSelector((props) => props.onCountChange);
+  return <button onClick={() => onCountChange(count + 1)}>{squared}</button>;
+});
+
+export const IncrementorComponent = (props: Props) => {
+  return (
+    <PropsInjector props={props}>
+      <MyButton />
+    </PropsInjector>
+  );
+};
+```
+
 
